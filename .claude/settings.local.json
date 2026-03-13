@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(npx create-next-app@latest . --typescript --tailwind --app --no-src-dir --eslint --import-alias \"@/*\" --yes)",
+      "Bash(npx create-next-app@latest . --typescript --tailwind --app --no-src-dir --eslint --import-alias \"@/*\")",
+      "Read(//Users/lukass/CLAUDE/**)",
+      "Bash(npx create-next-app@latest habit-tracker-temp --typescript --tailwind --app --no-src-dir --eslint --import-alias \"@/*\" --yes)",
+      "Bash(cp -r /Users/lukass/CLAUDE/habit-tracker-temp/. /Users/lukass/CLAUDE/HabitTracker/)",
+      "Bash(rm -rf /Users/lukass/CLAUDE/habit-tracker-temp)",
+      "Bash(npm install:*)",
+      "Bash(npx prisma:*)",
+      "Bash(npm test:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)"
+    ]
+  }
+}
