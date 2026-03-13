@@ -18,12 +18,12 @@ const mockEntry = { id: 'e1', habitId: 'h1', date: '2026-03-13', completed: true
 beforeEach(() => vi.clearAllMocks())
 
 describe('getEntriesForDate', () => {
-  it('fetches entries for a given date', async () => {
+  it('fetches completed entries for a given date', async () => {
     vi.mocked(prisma.habitEntry.findMany).mockResolvedValue([mockEntry])
     const result = await getEntriesForDate('2026-03-13')
     expect(result).toEqual([mockEntry])
     expect(prisma.habitEntry.findMany).toHaveBeenCalledWith({
-      where: { date: '2026-03-13' },
+      where: { date: '2026-03-13', completed: true },
     })
   })
 })

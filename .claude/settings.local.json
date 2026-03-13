@@ -12,7 +12,24 @@
       "Bash(npx prisma:*)",
       "Bash(npm test:*)",
       "Bash(git init:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(npm list:*)",
+      "Bash(/tmp/task1_checklist.txt:*)",
+      "Read(//tmp/**)",
+      "Bash(nc -zv ep-bitter-star-als3sutr-pooler.c-3.eu-central-1.aws.neon.tech 5432)",
+      "Bash(nc -zv ep-bitter-star-als3sutr-pooler.c-3.eu-central-1.aws.neon.tech 6432)",
+      "Bash(curl -s --max-time 5 https://ep-bitter-star-als3sutr-pooler.c-3.eu-central-1.aws.neon.tech)",
+      "Bash(node -e \":*)",
+      "Bash(node -e \"const p = require\\(''@prisma/adapter-neon''\\); console.log\\(Object.keys\\(p\\)\\)\")",
+      "Bash(npm ls:*)",
+      "Bash(find /Users/lukass/CLAUDE/HabitTracker/node_modules/.prisma/client -name *.d.ts)",
+      "Bash(npx tsc:*)",
+      "Bash(node -c /Users/lukass/CLAUDE/HabitTracker/lib/prisma.ts)",
+      "Bash(npm run:*)",
+      "Bash(node /Users/lukass/CLAUDE/HabitTracker/node_modules/next/dist/bin/next build /Users/lukass/CLAUDE/HabitTracker)",
+      "Bash(npm i:*)",
+      "Bash(ln -s ../next/dist/bin/next node_modules/.bin/next)"
     ]
   }
 }

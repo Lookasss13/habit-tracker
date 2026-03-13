@@ -1,7 +1,7 @@
 import { prisma } from './prisma'
 
 export async function getEntriesForDate(date: string) {
-  return prisma.habitEntry.findMany({ where: { date } })
+  return prisma.habitEntry.findMany({ where: { date, completed: true } })
 }
 
 export async function toggleEntry(habitId: string, date: string, completed: boolean) {

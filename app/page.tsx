@@ -14,8 +14,6 @@ interface Habit {
   createdAt: string
 }
 
-const TODAY = format(new Date(), 'yyyy-MM-dd')
-
 function getLast7Days(): string[] {
   return Array.from({ length: 7 }, (_, i) =>
     format(subDays(new Date(), 6 - i), 'yyyy-MM-dd')
@@ -29,6 +27,7 @@ export default function HomePage() {
   const [rates, setRates] = useState<Record<string, number>>({})
 
   const loadData = useCallback(async () => {
+    const TODAY = format(new Date(), 'yyyy-MM-dd')
     const [habitsRes, entriesRes] = await Promise.all([
       fetch('/api/habits'),
       fetch(`/api/entries?date=${TODAY}`),
@@ -64,6 +63,7 @@ export default function HomePage() {
   useEffect(() => { loadData() }, [loadData])
 
   const handleToggle = async (habitId: string, completed: boolean) => {
+    const today = format(new Date(), 'yyyy-MM-dd')
     setCompletedToday((prev) => {
       const next = new Set(prev)
       completed ? next.add(habitId) : next.delete(habitId)
@@ -72,7 +72,7 @@ export default function HomePage() {
     await fetch('/api/entries', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ habitId, date: TODAY, completed }),
+      body: JSON.stringify({ habitId, date: today, completed }),
     })
     loadData()
   }

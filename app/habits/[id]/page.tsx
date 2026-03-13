@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { format, subDays } from 'date-fns'
 import HabitHeatmap from '@/components/HabitHeatmap'
-import { calculateStreak } from '@/lib/streak'
+import { calculateStreak, calculateLongestStreak } from '@/lib/streak'
 
 interface Habit {
   id: string
@@ -12,9 +12,6 @@ interface Habit {
   color: string
   createdAt: string
 }
-
-const TODAY = format(new Date(), 'yyyy-MM-dd')
-const FROM = format(subDays(new Date(), 179), 'yyyy-MM-dd')
 
 export default function HabitDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -24,9 +21,11 @@ export default function HabitDetailPage() {
 
   useEffect(() => {
     async function load() {
+      const today = format(new Date(), 'yyyy-MM-dd')
+      const from = format(subDays(new Date(), 179), 'yyyy-MM-dd')
       const [habitsRes, entriesRes] = await Promise.all([
         fetch('/api/habits'),
-        fetch(`/api/entries/range?habitId=${id}&from=${FROM}&to=${TODAY}`),
+        fetch(`/api/entries/range?habitId=${id}&from=${from}&to=${today}`),
       ])
       const habits: Habit[] = await habitsRes.json()
       const entries: { date: string }[] = await entriesRes.json()
@@ -38,7 +37,8 @@ export default function HabitDetailPage() {
 
   if (!habit) return <div className="p-8 text-gray-400">Loading...</div>
 
-  const streak = calculateStreak(dates, TODAY)
+  const today = format(new Date(), 'yyyy-MM-dd')
+  const streak = calculateStreak(dates, today)
   const longestStreak = calculateLongestStreak(dates)
 
   return (
@@ -80,16 +80,3 @@ function StatCard({ label, value, color }: { label: string; value: string; color
   )
 }
 
-function calculateLongestStreak(dates: string[]): number {
-  if (dates.length === 0) return 0
-  const sorted = [...dates].sort()
-  let max = 1, cur = 1
-  for (let i = 1; i < sorted.length; i++) {
-    const prev = new Date(sorted[i - 1])
-    const curr = new Date(sorted[i])
-    const diff = (curr.getTime() - prev.getTime()) / 86400000
-    cur = diff === 1 ? cur + 1 : 1
-    if (cur > max) max = cur
-  }
-  return max
-}
