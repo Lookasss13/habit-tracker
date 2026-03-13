@@ -1,65 +1,152 @@
-import Image from "next/image";
+'use client'
 
-export default function Home() {
+import { useEffect, useState, useCallback } from 'react'
+import { format, subDays } from 'date-fns'
+import HabitCheckbox from '@/components/HabitCheckbox'
+import MiniStats from '@/components/MiniStats'
+import { calculateStreak, calculateCompletionRate } from '@/lib/streak'
+import Link from 'next/link'
+
+interface Habit {
+  id: string
+  name: string
+  color: string
+  createdAt: string
+}
+
+const TODAY = format(new Date(), 'yyyy-MM-dd')
+
+function getLast7Days(): string[] {
+  return Array.from({ length: 7 }, (_, i) =>
+    format(subDays(new Date(), 6 - i), 'yyyy-MM-dd')
+  )
+}
+
+export default function HomePage() {
+  const [habits, setHabits] = useState<Habit[]>([])
+  const [completedToday, setCompletedToday] = useState<Set<string>>(new Set())
+  const [streaks, setStreaks] = useState<Record<string, number>>({})
+  const [rates, setRates] = useState<Record<string, number>>({})
+
+  const loadData = useCallback(async () => {
+    const [habitsRes, entriesRes] = await Promise.all([
+      fetch('/api/habits'),
+      fetch(`/api/entries?date=${TODAY}`),
+    ])
+    const habitsData: Habit[] = await habitsRes.json()
+    const todayEntries: { habitId: string }[] = await entriesRes.json()
+
+    setHabits(habitsData)
+    setCompletedToday(new Set(todayEntries.map((e) => e.habitId)))
+
+    const last30From = format(subDays(new Date(), 29), 'yyyy-MM-dd')
+    const last7Days = getLast7Days()
+
+    const streakMap: Record<string, number> = {}
+    const rateMap: Record<string, number> = {}
+
+    await Promise.all(
+      habitsData.map(async (habit) => {
+        const res = await fetch(
+          `/api/entries/range?habitId=${habit.id}&from=${last30From}&to=${TODAY}`
+        )
+        const entries: { date: string }[] = await res.json()
+        const dates = entries.map((e) => e.date)
+        streakMap[habit.id] = calculateStreak(dates, TODAY)
+        const last7Completed = dates.filter((d) => last7Days.includes(d))
+        rateMap[habit.id] = calculateCompletionRate(last7Completed, 7)
+      })
+    )
+    setStreaks(streakMap)
+    setRates(rateMap)
+  }, [])
+
+  useEffect(() => { loadData() }, [loadData])
+
+  const handleToggle = async (habitId: string, completed: boolean) => {
+    setCompletedToday((prev) => {
+      const next = new Set(prev)
+      completed ? next.add(habitId) : next.delete(habitId)
+      return next
+    })
+    await fetch('/api/entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ habitId, date: TODAY, completed }),
+    })
+    loadData()
+  }
+
+  const doneCount = habits.filter((h) => completedToday.has(h.id)).length
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-md mx-auto px-4 py-8">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">Today</h1>
+            <p className="text-sm text-gray-400">
+              {format(new Date(), 'EEEE, MMMM d')}
+            </p>
+          </div>
+          <Link
+            href="/manage"
+            className="text-sm text-indigo-600 hover:text-indigo-700 font-medium"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            Manage
+          </Link>
         </div>
-      </main>
+
+        {habits.length > 0 && (
+          <div className="bg-indigo-50 rounded-xl p-4 mb-6">
+            <p className="text-sm text-indigo-700 font-medium">
+              {doneCount} / {habits.length} completed today
+            </p>
+            <div className="w-full h-1.5 bg-indigo-100 rounded-full mt-2 overflow-hidden">
+              <div
+                className="h-full bg-indigo-500 rounded-full transition-all"
+                style={{ width: `${habits.length > 0 ? (doneCount / habits.length) * 100 : 0}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {habits.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-400 mb-4">No habits yet.</p>
+            <Link href="/manage" className="text-indigo-600 font-medium">
+              Add your first habit →
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3 mb-8">
+            {habits.map((habit) => (
+              <Link key={habit.id} href={`/habits/${habit.id}`} className="block">
+                <HabitCheckbox
+                  habit={{ ...habit, createdAt: new Date(habit.createdAt) }}
+                  completed={completedToday.has(habit.id)}
+                  streak={streaks[habit.id] ?? 0}
+                  onToggle={(id, c) => { handleToggle(id, c) }}
+                />
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {habits.length > 0 && (
+          <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+            <h2 className="text-sm font-semibold text-gray-500 mb-3">Last 7 days</h2>
+            {habits.map((habit) => (
+              <MiniStats
+                key={habit.id}
+                habitName={habit.name}
+                completionRate={rates[habit.id] ?? 0}
+                color={habit.color}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
-  );
+  )
 }
